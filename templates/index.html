@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tomato Leaf Doctor</title>
+  <style>
+    :root {
+      --ink: #14281c;
+      --leaf: #1f4d32;
+      --leaf-soft: #dbe8d4;
+      --paper: #f1f5ec;
+      --card: #ffffff;
+      --tomato: #d6392b;
+      --ok: #2f8f4e;
+      --line: #c9d8c1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--paper); color: var(--ink);
+      font-family: "Segoe UI", system-ui, Arial, sans-serif; line-height: 1.5;
+    }
+    header {
+      background: var(--leaf); color: #fff; padding: 40px 20px 48px;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; }
+    header h1 {
+      margin: 0; font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 700; letter-spacing: -0.02em;
+    }
+    header h1 span { color: #ff8a7a; }
+    header p { margin: 10px 0 0; max-width: 52ch; color: #cfe3d2; font-size: 1.05rem; }
+
+    main { max-width: 980px; margin: -24px auto 40px; padding: 0 20px;
+           display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 760px) { main { grid-template-columns: 1fr; } }
+
+    .panel { background: var(--card); border-radius: 16px; padding: 22px;
+             border: 1px solid var(--line); }
+    h2 { margin: 0 0 14px; font-family: Georgia, serif; font-size: 1.3rem; }
+
+    #drop {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 260px; border: 2px dashed var(--leaf); border-radius: 12px;
+      background: var(--leaf-soft); text-align: center; padding: 16px; cursor: pointer;
+      transition: background .15s;
+    }
+    #drop.over, #drop:hover { background: #cfe0c6; }
+    #drop:focus-visible, button:focus-visible { outline: 3px solid var(--tomato); outline-offset: 2px; }
+    #drop strong { font-size: 1.05rem; }
+    #drop small { color: #4b6455; margin-top: 4px; }
+    #preview { display: none; max-width: 100%; max-height: 300px; border-radius: 10px; }
+    #file { display: none; }
+
+    button {
+      width: 100%; margin-top: 14px; padding: 14px; font-size: 1rem; font-weight: 600;
+      border: 0; border-radius: 10px; background: var(--tomato); color: #fff; cursor: pointer;
+    }
+    button:hover:not(:disabled) { background: #b92f23; }
+    button:disabled { background: #b5bfb7; cursor: not-allowed; }
+
+    .empty { color: #4b6455; }
+    .verdict { font-family: Georgia, serif; font-size: 1.9rem; font-weight: 700; margin: 0; }
+    .verdict.healthy { color: var(--ok); }
+    .verdict.sick { color: var(--tomato); }
+    .conf { margin: 2px 0 14px; color: #4b6455; }
+    .tip { background: var(--leaf-soft); border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; }
+    .alt { margin-top: 10px; font-size: .95rem; }
+    .bar { height: 10px; background: #e3eadf; border-radius: 5px; overflow: hidden; margin-top: 4px; }
+    .fill { height: 100%; background: var(--leaf); }
+    .error { color: var(--tomato); font-weight: 600; }
+    .warn { background: #fff4d6; border-left: 5px solid #e0a100; border-radius: 8px; padding: 10px 14px; margin: 0 0 14px; font-weight: 600; }
+    footer { text-align: center; color: #4b6455; font-size: .9rem; padding: 0 20px 30px; }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Tomato Leaf <span>Doctor</span></h1>
+      <p>Take or upload a photo of one tomato leaf and find out which disease it shows, or whether it is healthy.</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2>Your leaf photo</h2>
+      <label id="drop" tabindex="0" for="file">
+        <img id="preview" alt="Preview of the selected leaf">
+        <div id="hint">
+          <strong>Choose a photo or drop it here</strong><br>
+          <small>JPG or PNG, one leaf, plain background works best</small>
+        </div>
+      </label>
+      <input type="file" id="file" accept="image/*">
+      <button id="btn" disabled>Check this leaf</button>
+    </section>
+
+    <section class="panel" aria-live="polite">
+      <h2>Result</h2>
+      <div id="results"><p class="empty">Upload a photo and press “Check this leaf” to see the result here.</p></div>
+    </section>
+  </main>
+
+  <footer>Made for learning. For real crop decisions, ask a local agricultural expert.</footer>
+
+  <script>
+    const TIPS = {
+      "Bacterial spot": "Small dark spots with yellow edges. Remove affected leaves, avoid overhead watering, and use copper-based spray if it spreads.",
+      "Early blight": "Brown spots with ring patterns, usually on older leaves. Remove infected leaves, rotate crops, and keep leaves dry.",
+      "Late blight": "Spreads fast in cool, wet weather. Remove and destroy infected plants and ask a local expert about fungicide.",
+      "Leaf Mold": "Yellow patches on top with mold underneath. Improve airflow, lower humidity, and avoid wetting leaves.",
+      "Septoria leaf spot": "Many small round spots with grey centers. Remove lower infected leaves and mulch to stop soil splash.",
+      "Spider mites Two-spotted spider mite": "Tiny speckles and fine webbing. Spray leaves with water, use insecticidal soap, and keep plants from drying out.",
+      "Target Spot": "Brown spots with rings, like a target. Remove infected leaves, space plants for airflow, and avoid overhead watering.",
+      "Tomato Yellow Leaf Curl Virus": "Leaves curl upward and turn yellow. Spread by whiteflies, so control whiteflies and remove infected plants.",
+      "Tomato mosaic virus": "Mottled light and dark green leaves. No cure: remove infected plants, wash hands and tools, and avoid tobacco contact.",
+      "healthy": "No disease detected. Keep watering at the base, give good airflow, and check leaves regularly."
+    };
+
+    const fileInput = document.getElementById("file");
+    const drop = document.getElementById("drop");
+    const preview = document.getElementById("preview");
+    const hint = document.getElementById("hint");
+    const btn = document.getElementById("btn");
+    const results = document.getElementById("results");
+
+    function showFile(f) {
+      if (!f) return;
+      preview.src = URL.createObjectURL(f);
+      preview.style.display = "block";
+      hint.style.display = "none";
+      btn.disabled = false;
+    }
+
+    fileInput.addEventListener("change", () => showFile(fileInput.files[0]));
+    drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); } });
+    ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+    ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+    drop.addEventListener("drop", e => {
+      const f = e.dataTransfer.files[0];
+      if (f) { fileInput.files = e.dataTransfer.files; showFile(f); }
+    });
+
+    btn.addEventListener("click", async () => {
+      const form = new FormData();
+      form.append("image", fileInput.files[0]);
+      btn.disabled = true;
+      btn.textContent = "Checking...";
+      try {
+        const res = await fetch("/predict", { method: "POST", body: form });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Request failed");
+        const [top, ...rest] = data.results;
+        const LOW = 0.70;  // low-confidence threshold (70%)
+        const healthy = top.label === "healthy";
+        const name = healthy ? "Healthy leaf" : top.label;
+        results.innerHTML = `
+          <p class="verdict ${healthy ? "healthy" : "sick"}">${name}</p>
+          <p class="conf">${(top.confidence * 100).toFixed(1)}% confident</p>
+          ${top.confidence < LOW ? '<p class="warn">Low confidence: the model is not sure about this result. Retake the photo with one leaf, good light, and a plain background, and ask an expert if in doubt.</p>' : ''}
+          <div class="tip">${TIPS[top.label] || ""}</div>
+          <strong>Other possibilities</strong>
+          ${rest.map(r => `
+            <div class="alt">${r.label === "healthy" ? "Healthy leaf" : r.label}: ${(r.confidence * 100).toFixed(1)}%
+              <div class="bar"><div class="fill" style="width:${r.confidence * 100}%"></div></div>
+            </div>`).join("")}`;
+      } catch (e) {
+        results.innerHTML = `<p class="error">${e.message}. Check that app.py is still running and try again.</p>`;
+      }
+      btn.disabled = false;
+      btn.textContent = "Check this leaf";
+    });
+  </script>
+</body>
+</html>
